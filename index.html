@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>콘텐츠 자동화 도구</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a22;
+    --surface2: #22222e;
+    --border: #2e2e3e;
+    --accent: #7c6af7;
+    --accent2: #f76a8a;
+    --text: #e8e8f0;
+    --text-muted: #7070a0;
+    --green: #4ade80;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; padding: 24px 16px; }
+
+  .header { text-align: center; margin-bottom: 28px; }
+  .header h1 { font-family: 'Space Mono', monospace; font-size: 1.3rem; color: var(--accent); letter-spacing: 2px; margin-bottom: 4px; }
+  .header p { color: var(--text-muted); font-size: 0.82rem; }
+
+  .api-config { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; max-width: 820px; margin-left: auto; margin-right: auto; }
+  .api-config h3 { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; font-family: 'Space Mono', monospace; }
+  .api-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ai-toggle { display: flex; background: var(--surface2); border-radius: 8px; padding: 3px; gap: 3px; flex-shrink: 0; }
+  .ai-btn { padding: 6px 13px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.78rem; font-family: 'Space Mono', monospace; background: transparent; color: var(--text-muted); transition: all 0.2s; }
+  .ai-btn.active { background: var(--accent); color: white; }
+  .api-key-input { flex: 1; min-width: 180px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; color: var(--text); font-size: 0.83rem; font-family: 'Space Mono', monospace; }
+  .api-key-input:focus { outline: none; border-color: var(--accent); }
+  .api-key-input::placeholder { color: var(--text-muted); }
+  .save-btn { padding: 7px 14px; background: var(--accent); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 0.78rem; font-family: 'Space Mono', monospace; transition: opacity 0.2s; flex-shrink: 0; }
+  .save-btn:hover { opacity: 0.85; }
+  .api-status { font-size: 0.73rem; margin-top: 7px; color: var(--text-muted); }
+  .api-status.ok { color: var(--green); }
+
+  .tabs { display: flex; gap: 8px; max-width: 820px; margin: 0 auto 18px; }
+  .tab { flex: 1; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); cursor: pointer; font-size: 0.83rem; font-family: 'Noto Sans KR', sans-serif; transition: all 0.2s; text-align: center; }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+  .tab-emoji { display: block; font-size: 1.2rem; margin-bottom: 3px; }
+
+  .container { max-width: 820px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  .card-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; font-family: 'Space Mono', monospace; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+  textarea, input[type="text"] { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 11px; color: var(--text); font-family: 'Noto Sans KR', sans-serif; font-size: 0.88rem; resize: vertical; transition: border-color 0.2s; }
+  textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--accent); }
+  textarea::placeholder, input[type="text"]::placeholder { color: var(--text-muted); }
+
+  select { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; color: var(--text); font-family: 'Noto Sans KR', sans-serif; font-size: 0.83rem; cursor: pointer; }
+  select:focus { outline: none; border-color: var(--accent); }
+
+  .row2 { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .row2 label { font-size: 0.8rem; color: var(--text-muted); }
+
+  .chip { padding: 5px 11px; border: 1px solid var(--border); border-radius: 20px; font-size: 0.78rem; cursor: pointer; background: var(--surface2); color: var(--text-muted); transition: all 0.2s; user-select: none; }
+  .chip.selected { border-color: var(--accent); background: rgba(124,106,247,0.15); color: var(--accent); }
+
+  .gen-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--accent), #9c6af7); border: none; border-radius: var(--radius); color: white; font-size: 0.95rem; font-family: 'Noto Sans KR', sans-serif; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-bottom: 14px; }
+  .gen-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .loading { display: none; text-align: center; padding: 18px; color: var(--text-muted); font-size: 0.88rem; }
+  .loading.show { display: block; }
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 7px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg { background: rgba(247,106,138,0.1); border: 1px solid rgba(247,106,138,0.3); border-radius: 8px; padding: 11px 14px; color: var(--accent2); font-size: 0.83rem; display: none; margin-bottom: 14px; }
+  .error-msg.show { display: block; }
+
+  .output-section { display: none; }
+  .output-section.show { display: block; }
+  .out-tab-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .out-tab { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-muted); cursor: pointer; font-size: 0.78rem; transition: all 0.2s; }
+  .out-tab.active { border-color: var(--accent2); color: var(--accent2); background: rgba(247,106,138,0.1); }
+
+  .output-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 16px 44px 16px 16px; font-size: 0.86rem; line-height: 1.85; white-space: pre-wrap; word-break: break-word; min-height: 100px; display: none; position: relative; }
+  .output-box.show { display: block; }
+  .copy-btn { position: absolute; top: 10px; right: 10px; padding: 4px 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text-muted); font-size: 0.72rem; cursor: pointer; font-family: 'Space Mono', monospace; transition: all 0.2s; }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+  .hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 7px; line-height: 1.5; }
+
+  .yt-result { display: none; }
+  .yt-result.show { display: block; }
+  .yt-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 12px; }
+  .yt-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .yt-card-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; font-family: 'Space Mono', monospace; }
+  .yt-card-content { font-size: 0.88rem; line-height: 1.75; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .copy-inline { padding: 4px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text-muted); font-size: 0.7rem; cursor: pointer; font-family: 'Space Mono', monospace; transition: all 0.2s; flex-shrink: 0; }
+  .copy-inline:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-inline.copied { border-color: var(--green); color: var(--green); }
+  .title-options { display: flex; flex-direction: column; gap: 8px; }
+  .title-option { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; gap: 10px; }
+  .title-option span { font-size: 0.86rem; line-height: 1.4; flex: 1; }
+  .title-num { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--accent); flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>CONTENT AUTO</h1>
+  <p>음식 블로그 & 유튜브 쇼츠 메타데이터 자동 생성</p>
+</div>
+
+<div class="api-config">
+  <h3>⚙ AI 설정</h3>
+  <div class="api-row">
+    <div class="ai-toggle">
+      <button class="ai-btn active" onclick="setAI('gemini',this)">Gemini (무료)</button>
+      <button class="ai-btn" onclick="setAI('claude',this)">Claude API</button>
+    </div>
+    <input class="api-key-input" id="apiKeyInput" type="password" placeholder="API 키 입력 후 저장">
+    <button class="save-btn" onclick="saveKey()">저장</button>
+  </div>
+  <div class="api-status" id="apiStatus">
+    💡 Gemini 무료 API 키: <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com/apikey</a> 에서 발급
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('blog',this)"><span class="tab-emoji">🍜</span>음식 블로그</button>
+  <button class="tab" onclick="switchTab('youtube',this)"><span class="tab-emoji">🎬</span>유튜브 쇼츠</button>
+</div>
+
+<div class="container">
+
+  <!-- BLOG PANEL -->
+  <div class="panel active" id="panel-blog">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-label">📝 방문 메모 / 음성메모 내용</div>
+        <textarea id="blogMemo" rows="11" placeholder="음성메모 내용이나 방문 후 메모를 그대로 붙여넣으세요.
+
+예:
+친구가 생일 점심으로 장어덮밥 사줌
+10년째 다닌 집
+흑미밥에 쫀득한 장어
+밥이 맛있었다
+장국은 추어탕 맛 된장국
+미나리 무침이랑 잘 어울림
+총평: 부모님과 오기 좋음"></textarea>
+        <div class="row2">
+          <label>톤:</label>
+          <select id="blogTone">
+            <option value="내 말투 그대로">내 말투 그대로</option>
+            <option value="좀 더 친근하게">좀 더 친근하게</option>
+            <option value="좀 더 정보 중심으로">좀 더 정보 중심으로</option>
+          </select>
+          <label style="margin-left:4px">플랫폼:</label>
+          <span class="chip selected" id="chip-naver" onclick="toggleChip('naver')">📗 네이버</span>
+          <span class="chip selected" id="chip-tistory" onclick="toggleChip('tistory')">📘 티스토리</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">📍 식당 정보 (네이버 지도에서 복붙)</div>
+        <textarea id="restaurantInfo" rows="11" placeholder="네이버 지도 앱 → 식당 → 공유 → 텍스트 복사 후 붙여넣기
+
+예:
+송강민물장어
+서울 강남구 영동대로115길 14
+02-545-9432
+매주 일요일 휴무
+월-토 11:00 - 21:30
+브레이크타임 15:00 - 17:00
+라스트오더 21:00
+https://naver.me/5Kb3DnX4"></textarea>
+        <div class="hint">💡 없으면 비워도 돼요. 있는 정보만 파싱해서 넣어줘요.</div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="blogError"></div>
+    <button class="gen-btn" id="blogGenBtn" onclick="generateBlog()">✨ 블로그 글 생성</button>
+    <div class="loading" id="blogLoading"><span class="spinner"></span>글을 작성하고 있어요...</div>
+
+    <div class="output-section" id="blogOutput">
+      <div class="out-tab-row" id="blogOutputTabs"></div>
+      <div class="output-box" id="naverOutput">
+        <button class="copy-btn" onclick="copyBox('naverContent',this)">복사</button>
+        <span id="naverContent"></span>
+      </div>
+      <div class="output-box" id="tistoryOutput">
+        <button class="copy-btn" onclick="copyBox('tistoryContent',this)">복사</button>
+        <span id="tistoryContent"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- YOUTUBE PANEL -->
+  <div class="panel" id="panel-youtube">
+    <div class="card">
+      <div class="card-label">🎙 영상 정보</div>
+      <textarea id="ytMemo" rows="5" placeholder="예시:
+비트코인 반감기 이후 전망 인터뷰
+게스트: 크립토 애널리스트 김OO
+핵심: 2025년 말 10만불 재돌파 예상, 이더리움 약세, 알트 시즌 늦게 옴"></textarea>
+      <div class="row2">
+        <label>언어:</label>
+        <select id="ytLang">
+          <option value="한국어">🇰🇷 한국어</option>
+          <option value="영어">🇺🇸 English</option>
+          <option value="한국어+영어">🇰🇷🇺🇸 둘 다</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="error-msg" id="ytError"></div>
+    <button class="gen-btn" id="ytGenBtn" onclick="generateYT()">✨ 유튜브 메타데이터 생성</button>
+    <div class="loading" id="ytLoading"><span class="spinner"></span>메타데이터 생성 중...</div>
+
+    <div class="yt-result" id="ytResult">
+      <div class="yt-card">
+        <div class="yt-card-header"><div class="yt-card-label">📌 제목 (3가지 옵션)</div></div>
+        <div class="title-options" id="ytTitles"></div>
+      </div>
+      <div class="yt-card">
+        <div class="yt-card-header">
+          <div class="yt-card-label">📄 설명</div>
+          <button class="copy-inline" onclick="copyEl('ytDescContent',this)">복사</button>
+        </div>
+        <div class="yt-card-content" id="ytDescContent"></div>
+      </div>
+      <div class="yt-card">
+        <div class="yt-card-header">
+          <div class="yt-card-label"># 해시태그</div>
+          <button class="copy-inline" onclick="copyEl('ytHashContent',this)">복사</button>
+        </div>
+        <div class="yt-card-content" id="ytHashContent"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentAI = 'gemini';
+let savedKey = '';
+let activeChips = { naver: true, tistory: true };
+
+const STYLE_REF = `아래는 이 블로거의 실제 글 말투 예시야. 이 스타일을 정확히 따라해:
+
+"거대곰탕을 소개해 준 친구가 생일 점심으로 장어덮밥을 사주었다.
+10년째 다닌 집이라고 한다.
+
+장어 자체를 딱히 좋아하지 않아 찾아보진 않았는데 집 근처에 있었다니.
+오후 1시 15분경에 점심을 시작하였다.
+
+흑미밥에 올려진 장어였다.
+일본에서 먹었던 장어덮밥과는 다르게 장어는 쫀득하였다.
+밥은 집에서 쿠쿠로 만든 밥 처럼 맛있었다.
+
+장어덮밥과 미나리 무침이 잘 어울렸다. 같이 먹어보길 추천한다."
+
+말투 특징:
+- 짧고 담백한 문장, 과장 없음
+- 있는 그대로 솔직하게 서술
+- 개인 경험 중심, 구체적 디테일
+- 이모지 거의 사용 안 함
+- 문학적 표현 없이 일상적 언어`;
+
+const STRUCTURE = `
+글 구조 (이 순서 정확히):
+1. 제목 | 누구에게 추천하는지
+2. 방문 계기 (2~4줄)
+3. ─────────────────
+4. 각 음식별 맛 평 (메모에 나온 음식 각각, 소제목 없이 자연스럽게)
+5. 총평 (bullet • 3~4개)
+6. ─────────────────
+7. 식당 정보:
+   네이버 지도: [링크]
+   주소: [주소]
+   전화: [전화번호]
+   영업시간: [시간]
+   브레이크타임: [시간]
+   휴무: [휴무일]
+8. 해시태그`;
+
+window.onload = () => {
+  savedKey = localStorage.getItem('key_gemini') || '';
+  if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+  updateStatus();
+};
+
+function setAI(ai, btn) {
+  currentAI = ai;
+  document.querySelectorAll('.ai-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  savedKey = localStorage.getItem('key_' + ai) || '';
+  document.getElementById('apiKeyInput').value = savedKey;
+  updateStatus();
+}
+
+function saveKey() {
+  savedKey = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('key_' + currentAI, savedKey);
+  updateStatus(true);
+}
+
+function updateStatus(saved) {
+  const el = document.getElementById('apiStatus');
+  if (savedKey) {
+    el.className = 'api-status ok';
+    el.textContent = saved ? '✅ 저장됨! 바로 사용 가능해요.' : '✅ API 키 로드됨';
+  } else {
+    el.className = 'api-status';
+    el.innerHTML = currentAI === 'gemini'
+      ? '💡 Gemini 무료 API 키: <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com/apikey</a> 에서 발급'
+      : '💡 Claude API 키: <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a> 에서 발급';
+  }
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function toggleChip(name) {
+  activeChips[name] = !activeChips[name];
+  document.getElementById('chip-' + name).classList.toggle('selected', activeChips[name]);
+}
+
+async function callAI(prompt) {
+  if (!savedKey) throw new Error('API 키를 입력하고 저장해주세요!');
+  if (currentAI === 'gemini') {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${savedKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Gemini API 오류');
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  } else {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': savedKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Claude API 오류');
+    return data.content?.[0]?.text || '';
+  }
+}
+
+async function generateBlog() {
+  const memo = document.getElementById('blogMemo').value.trim();
+  const info = document.getElementById('restaurantInfo').value.trim();
+  if (!memo) { showError('blogError', '방문 메모를 입력해주세요!'); return; }
+  if (!activeChips.naver && !activeChips.tistory) { showError('blogError', '플랫폼을 하나 이상 선택해주세요!'); return; }
+  hideError('blogError');
+  setLoading('blog', true);
+
+  const tone = document.getElementById('blogTone').value;
+  const toneNote = tone === '내 말투 그대로' ? '위 예시 말투를 정확히 따라해' : tone + ' 스타일로';
+
+  try {
+    const doNaver = activeChips.naver;
+    const doTistory = activeChips.tistory;
+    let naverText = '', tistoryText = '';
+
+    if (doNaver) {
+      naverText = await callAI(`${STYLE_REF}
+
+---
+방문 메모:
+${memo}
+
+식당 정보:
+${info || '(없음)'}
+
+---
+네이버 블로그 음식 리뷰 작성해줘.
+${STRUCTURE}
+
+규칙:
+- 말투: ${toneNote}
+- 해시태그 15개 (#형식, 마지막에)
+- 총 600~900자
+- 글만 출력`);
+    }
+
+    if (doTistory) {
+      tistoryText = await callAI(`${STYLE_REF}
+
+---
+방문 메모:
+${memo}
+
+식당 정보:
+${info || '(없음)'}
+
+---
+티스토리 블로그 음식 리뷰 작성해줘.
+${STRUCTURE}
+
+규칙:
+- 말투: ${toneNote}
+- 소제목 없이 작성 (## 사용 안 함)
+- 태그 5개 쉼표 구분으로 마지막에
+- SEO 키워드 자연스럽게 포함
+- 총 700~1000자
+- 글만 출력`);
+    }
+
+    const outputSection = document.getElementById('blogOutput');
+    const tabRow = document.getElementById('blogOutputTabs');
+    outputSection.classList.add('show');
+    tabRow.innerHTML = '';
+
+    if (doNaver) {
+      const btn = document.createElement('button');
+      btn.className = 'out-tab active';
+      btn.textContent = '📗 네이버 블로그';
+      btn.onclick = () => showBlogOut('naver', tabRow);
+      tabRow.appendChild(btn);
+      document.getElementById('naverContent').textContent = naverText;
+    }
+    if (doTistory) {
+      const btn = document.createElement('button');
+      btn.className = `out-tab${!doNaver ? ' active' : ''}`;
+      btn.textContent = '📘 티스토리';
+      btn.onclick = () => showBlogOut('tistory', tabRow);
+      tabRow.appendChild(btn);
+      document.getElementById('tistoryContent').textContent = tistoryText;
+    }
+
+    showBlogOut(doNaver ? 'naver' : 'tistory', tabRow);
+
+  } catch(e) {
+    showError('blogError', e.message);
+  } finally {
+    setLoading('blog', false);
+  }
+}
+
+function showBlogOut(which, tabRow) {
+  document.getElementById('naverOutput').classList.toggle('show', which === 'naver');
+  document.getElementById('tistoryOutput').classList.toggle('show', which === 'tistory');
+  tabRow.querySelectorAll('.out-tab').forEach(b => {
+    b.classList.toggle('active', b.textContent.includes(which === 'naver' ? '네이버' : '티스토리'));
+  });
+}
+
+async function generateYT() {
+  const memo = document.getElementById('ytMemo').value.trim();
+  if (!memo) { showError('ytError', '영상 정보를 입력해주세요!'); return; }
+  hideError('ytError');
+  setLoading('yt', true);
+
+  try {
+    const raw = await callAI(`유튜브 쇼츠 최적화 전문가로서 아래 크립토/인터뷰 영상 정보로 메타데이터 생성해줘.
+
+언어: ${document.getElementById('ytLang').value}
+영상 정보: ${memo}
+
+JSON만 출력 (다른 텍스트 없이):
+{
+  "titles": ["제목1(충격/호기심)","제목2(정보/SEO)","제목3(감성/스토리)"],
+  "description": "설명란. 첫 2줄 핵심 내용 + 구독 CTA. 200-300자.",
+  "hashtags": "#태그1 #태그2 ... (15개)"
+}`);
+
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+    catch { throw new Error('응답 파싱 실패. 다시 시도해주세요.'); }
+
+    const titlesEl = document.getElementById('ytTitles');
+    titlesEl.innerHTML = '';
+    (parsed.titles || []).forEach((t, i) => {
+      const div = document.createElement('div');
+      div.className = 'title-option';
+      div.innerHTML = `<span class="title-num">${i+1}</span><span>${t}</span>`;
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-inline';
+      copyBtn.textContent = '복사';
+      copyBtn.onclick = () => copyStr(copyBtn, t);
+      div.appendChild(copyBtn);
+      titlesEl.appendChild(div);
+    });
+
+    document.getElementById('ytDescContent').textContent = parsed.description || '';
+    document.getElementById('ytHashContent').textContent = parsed.hashtags || '';
+    document.getElementById('ytResult').classList.add('show');
+
+  } catch(e) {
+    showError('ytError', e.message);
+  } finally {
+    setLoading('yt', false);
+  }
+}
+
+function setLoading(which, on) {
+  const p = which === 'blog' ? 'blog' : 'yt';
+  document.getElementById(p+'Loading').classList.toggle('show', on);
+  document.getElementById(p+'GenBtn').disabled = on;
+}
+function showError(id, msg) { const el=document.getElementById(id); el.textContent='⚠ '+msg; el.classList.add('show'); }
+function hideError(id) { document.getElementById(id).classList.remove('show'); }
+function copyBox(contentId, btn) {
+  navigator.clipboard.writeText(document.getElementById(contentId).textContent).then(() => {
+    btn.textContent='✓ 복사됨'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='복사'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyEl(id, btn) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+    btn.textContent='✓'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='복사'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyStr(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent='✓'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='복사'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
